@@ -5,8 +5,8 @@ permissions:
   contents: read
 jobs:
   build:
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
     steps:
       - uses: actions/setup-java@v4
         with:
@@ -567,8 +567,23 @@ jobs:
           YWRsZS5rdHNQSwUGAAAAAAsACwBOAwAAGpwAAAAA
           LIFEOS_PAYLOAD
           unzip -q /tmp/lifeos-project.zip -d lifeos-project
-      - name: Install Android SDK
-        run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+      - name: Set up Android SDK command-line tools
+        uses: android-actions/setup-android@v4
+        with:
+          cmdline-tools-version: '12266719'
+          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
+      - name: Verify Android SDK
+        shell: bash
+        run: |
+          command -v sdkmanager
+          sdkmanager --version
+          SDK_DIR="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          test -n "$SDK_DIR"
+          test -f "$SDK_DIR/platforms/android-35/android.jar"
+          test -x "$SDK_DIR/build-tools/35.0.0/aapt2"
+          printf 'sdk.dir=%s\n' "$SDK_DIR" > lifeos-project/local.properties
+          java -version
+          gradle --version
       - name: Build debug APK
         working-directory: lifeos-project
         run: gradle --no-daemon :app:assembleDebug --stacktrace
